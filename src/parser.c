@@ -11,7 +11,7 @@ typedef struct Parser
 
 static TokenType peek_token(Parser *parser)
 {
-    if (parser->position < parser->list.count)
+    if (parser->position + 1 < parser->list.count)
     {
         return parser->list.items[parser->position + 1].type;
     }
@@ -29,9 +29,23 @@ static TokenType curr_token(Parser *parser)
     return parser->list.items[parser->position].type;
 }
 
-static void write_erorr(Parser *parser)
+static void write_erorr(int line, const char *error_message)
 {
-    printf("Erro\n");
+    printf("%d : %s\n", line, error_message);
+}
+
+static int consume(Parser *parser, const TokenType type, const char *erro_message)
+{
+    // Unexpexted token type
+    if (curr_token(parser) != type)
+    {
+        write_erorr(parser->list.items[parser->position].line, erro_message);
+        return 0;
+    }
+
+    // Expected token type
+    advance_token(parser);
+    return 1;
 }
 
 static int type(parser)
@@ -54,49 +68,33 @@ static int type(parser)
         return;
     }
 
-    write_erorr(parser);
+    write_erorr(parser, "type must be Int, Float or Char");
 }
 
 static int function_return_type(Parser *parser)
 {
 }
 
-static void atribution_or_call(Parser *parser)
+static int atribution_or_call(Parser *parser)
 {
 }
 
-static void command(Parser *parser)
+static int command(Parser *parser)
 {
-    if (peek_token(parser == ID))
+    if (consume(parser, ID, __func__))
     {
-        advance_token(parser);
         atribution_or_call(parser);
     }
 
-    else if (peek_token(parser) == WHILE)
+    else if (consume(parser, WHILE, __func__))
     {
     }
 
-    else if (peek_token(parser) == PRINTLN)
+    else if (consume(parser, PRINTLN, __func__))
     {
-        advance_token(parser);
-        if (curr_token(parser) != LBRACKET)
-        {
-            write_erorr(parser);
-        }
-        advance_token(parser);
-
-        if (curr_token(parser) != FMT_STRING)
-        {
-            write_erorr(parser);
-        }
-        advance_token(parser);
-
-        if (curr_token(parser) != COMMA)
-        {
-            write_erorr(parser);
-        }
-        advance_token(parser);
+        consume(parser, LBRACKET, __func__);
+        consume(parser, FMT_STRING, __func__);
+        consume(parser, COMMA, __func__);
 
         list_arguments(parser);
     }
@@ -107,13 +105,9 @@ static void command(Parser *parser)
     }
 }
 
-static void variable_list(Parser *parser)
+static int variable_list(Parser *parser)
 {
-    if (curr_token(parser) != ID)
-    {
-        write_erorr(parser);
-    }
-    advance_token(parser);
+    consume(parser, ID, __func__);
 
     // VarList2
     if (peek_token(parser) == COMMA)
@@ -123,32 +117,20 @@ static void variable_list(Parser *parser)
     }
 }
 
-static void declaration(Parser *parser)
+static int declaration(Parser *parser)
 {
-    if (curr_token(parser) != LET)
-    {
-        write_erorr(parser);
-    }
-    advance_token(parser);
+    consume(parser, LET, "");
 
     variable_list(parser);
 
-    if (curr_token(parser) != COLON)
-    {
-        write_erorr(parser);
-    }
-    advance_token(parser);
+    consume(parser, COLON, "");
 
     type(parser);
 
-    if (curr_token(parser) != SEMICOLON)
-    {
-        write_erorr(parser);
-    }
-    advance_token(parser);
+    consume(parser, SEMICOLON, "");
 }
 
-static void sequence(Parser *parser)
+static int sequence(Parser *parser)
 {
     // ε
     if (peek_token(parser) == RBRACE)
@@ -171,40 +153,24 @@ static void sequence(Parser *parser)
     }
 }
 
-static void block(Parser *parser)
+static int block(Parser *parser)
 {
-    if (curr_token(parser) != LBRACE)
-    {
-        write_erorr(parser);
-    }
-    advance_token(parser);
+    consume(parser, LBRACE, "");
 
     sequence(parser);
 
-    if (curr_token(parser) != RBRACE)
-    {
-        write_erorr(parser);
-    }
-    advance_token(parser);
+    consume(parser, RBRACE, "");
 }
 
 static int parameter_list(Parser *parser)
 {
-    if (curr_token(parser) != ID)
-    {
-        write_erorr(parser);
-    }
-    advance_token(parser);
+    consume(parser, ID, "");
 
-    if (curr_token(parser) != COLON)
-    {
-        write_erorr(parser);
-    }
-    advance_token(parser);
+    consume(parser, COLON, "");
 
     type(parser);
 
-    if (curr_token(parser) != COMMA)
+    if (curr_token(parser) == COMMA)
     {
         parameter_list(parser);
     }
@@ -212,42 +178,23 @@ static int parameter_list(Parser *parser)
 
 static int function_name(Parser *parser)
 {
-    if (curr_token(parser) != ID)
-    {
-        write_erorr(parser);
-    }
-    advance_token(parser);
+    consume(parser, ID, "");
 
-    if (curr_token(parser) != MAIN)
-    {
-        write_error(parser);
-    }
-    advance_token(parser);
+    consume(parser, MAIN, "");
 }
 
-static void function(Parser *parser)
+static int function(Parser *parser)
 {
-    if (curr_token(parser) != FUNCTION)
-    {
-        write_erorr(parser);
-    }
-    advance_token(parser);
+    consume(parser, FUNCTION, "functions must commence with fn\n");
 
     function_name(parser);
 
-    if (curr_token(parser) != LBRACKET)
-    {
-        write_erorr(parser);
-    }
-    advance_token(parser);
+    consume(parser, LBRACKET, "");
 
     if (curr_token(parser) != RBRACKET)
     {
         parameter_list(parser);
-        if (curr_token(parser) != RBRACKET)
-        {
-            write_erorr(parser);
-        }
+        consume(parser, RBRACKET, "");
     }
     advance_token;
 
