@@ -1,0 +1,64 @@
+=== ASA of function calculadora ===
+FunctionNode [calculadora]
+  Bloco [Bloco]
+    IfNode
+      RelOp (op: ==)
+        IdNode [op]
+        CharconstNode [+]
+      Bloco [Bloco]
+        ReturnNode
+          AritOp (op: +)
+            IdNode [x]
+            IdNode [y]
+      IfNode
+        RelOp (op: ==)
+          IdNode [op]
+          CharconstNode [-]
+        Bloco [Bloco]
+          ReturnNode
+            AritOp (op: -)
+              IdNode [x]
+              IdNode [y]
+        IfNode
+          RelOp (op: ==)
+            IdNode [op]
+            CharconstNode [*]
+          Bloco [Bloco]
+            ReturnNode
+              AritOp (op: *)
+                IdNode [x]
+                IdNode [y]
+          IfNode
+            RelOp (op: ==)
+              IdNode [op]
+              CharconstNode [/]
+            Bloco [Bloco]
+              IfNode
+                RelOp (op: ==)
+                  IdNode [y]
+                  FloatconstNode [0.0]
+                Bloco [Bloco]
+                  ReturnNode
+                    FloatconstNode [0.0]
+              ReturnNode
+                AritOp (op: /)
+                  IdNode [x]
+                  IdNode [y]
+    ReturnNode
+      FloatconstNode [0.0]
+
+=== ASA of function main ===
+FunctionNode [main]
+  Bloco [Bloco]
+    AssignNode (op: =)
+      IdNode [a]
+      FloatconstNode [1.8]
+    AssignNode (op: =)
+      IdNode [b]
+      FloatconstNode [7.2]
+    PrintNode [%f]
+      CallNode [calculadora]
+        CharconstNode [*]
+        IdNode [a]
+        IdNode [b]
+

@@ -1,2 +1,0 @@
-int integer idade teste123 minha_variavel ; Mxg ana "oii!! tudo bom"
-'b'

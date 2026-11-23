@@ -1,0 +1,15 @@
+Table of simbolos de calculadora:
+chave        name         datatype           is_param   pos_param  call_refs
+op           op           DataTypes::char    true       0          NULL
+x            x            DataTypes::float   true       1          NULL
+y            y            DataTypes::float   true       2          NULL
+ret_type(calculadora) = DataTypes::float
+
+Table of simbolos de main:
+chave        name         datatype           is_param   pos_param  call_refs
+a            a            DataTypes::float   false      -1         NULL
+b            b            DataTypes::float   false      -1         NULL
+println      println      DataTypes::void    false      -1         NULL
+calculadora  calculadora  DataTypes::float   false      -1         [name: calculadora, num_args: 3, args: (*, a, b)] 
+ret_type(main) = DataTypes::void
+
