@@ -172,7 +172,6 @@ static TokenType scan_reserved(Lexer *lexer, int start)
     return ID;
 }
 
-
 static TokenType scan_word(Lexer *lexer)
 {
     int start = lexer->position;
@@ -201,6 +200,10 @@ static TokenType scan_word(Lexer *lexer)
         }
         else
         {
+            while (!issep(c)) {
+                advance_char(lexer);
+                c = peek_char(lexer);
+            }
             return TOKEN_ERROR;
         }
     }
@@ -237,6 +240,10 @@ static TokenType scan_number(Lexer *lexer)
         }
         else
         {
+            while (!issep(c)) {
+                advance_char(lexer);
+                c = peek_char(lexer);
+            }
             return TOKEN_ERROR;
         }
     }
