@@ -425,7 +425,5 @@ int lexer_tokenize(const char *source_code, TokenList *token_list)
         }
     }
 
-    free(source_code);
-
     return 0;
 }

@@ -43,6 +43,7 @@ int main (int argc, char *argv[])
     fclose(sym_file);
     fclose(ast_file);
 
+    free(source_file);
     free_ast_global_map(&ast_map);
     free_symbol_table_list(&tables);
     free_token_list(&token_list);
