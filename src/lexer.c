@@ -172,23 +172,6 @@ static TokenType scan_reserved(Lexer *lexer, int start)
     return ID;
 }
 
-/*
-static TokenType scan_reserved(Lexer *lexer, int start)
-{
-    int length = lexer->position - start + 1;
-    int n_reserved = sizeof(RESERVED_WORDS) / sizeof(RESERVED_WORDS[0]);
-
-    for (int i = 0; i < n_reserved; i++)
-    {
-        if (strlen(RESERVED_WORDS->literal) == length &&
-            strncmp(&lexer->source[start], RESERVED_WORDS[i].literal, length))
-        {
-            return RESERVED_WORDS[i].type;
-        }
-    }
-    return ID;
-}
-*/
 
 static TokenType scan_word(Lexer *lexer)
 {
@@ -196,46 +179,30 @@ static TokenType scan_word(Lexer *lexer)
     int possible_reserved = 1;
 
     char c = curr_char(lexer);
-    if (islower(c))
+    while (1)
     {
-        while (1)
+        c = peek_char(lexer);
+        if (isdigit(c) || c == '_')
         {
-            c = peek_char(lexer);
-            if (isdigit(c) || c == '_')
-            {
-                possible_reserved = 0;
-                advance_char(lexer);
-            }
-            else if (isalpha(c))
-            {
-                advance_char(lexer);
-            }
-            else if (issep(c))
-            {
-                if (possible_reserved)
-                {
-                    return scan_reserved(lexer, start);
-                }
-                return ID;
-            }
-            else
-            {
-                return TOKEN_ERROR;
-            }
-        }
-    }
-    else
-    {
-        while (1)
-        {
-            char c = peek_char(lexer);
-            if (issep(c))
-            {
-                break;
-            }
+            possible_reserved = 0;
             advance_char(lexer);
         }
-        return TOKEN_ERROR;
+        else if (isalpha(c))
+        {
+            advance_char(lexer);
+        }
+        else if (issep(c))
+        {
+            if (possible_reserved)
+            {
+                return scan_reserved(lexer, start);
+            }
+            return ID;
+        }
+        else
+        {
+            return TOKEN_ERROR;
+        }
     }
 }
 
