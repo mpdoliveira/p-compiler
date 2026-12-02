@@ -120,8 +120,49 @@ const char *token_type_name(TokenType type)
     }
 }
 
-void print_token (Token token) {
+void print_token(Token token)
+{
     printf("l%d: <%s>(%s)", token.line, token_type_name(token.type), token.lexeme);
+}
+
+void fprint_token_list(TokenList *list, FILE *out)
+{
+    if (!list->count) {
+        fprintf(out, "EMPTY TOKEN LIST\n");
+        return;
+    }
+
+    int errors_index[list->count]; 
+    int n_errors = 0;
+
+    fprintf(out, "## TOKENS RECONHECIDOS\n");
+    for (int i = 0; i < list->count; i++)
+    {
+        if (list->items[i].type != TOKEN_ERROR)
+        {
+            fprintf(out, "[%d]: <%s>(%s)\n",
+                list->items[i].line,
+                token_type_name(list->items[i].type),
+                list->items[i].lexeme
+            );
+        }
+        else {
+            errors_index[n_errors] = i;
+            n_errors++;
+        }
+    }
+
+    if (!n_errors) {
+        return;
+    }
+
+    fprintf(out, "## ERROS LEXICOS\n");
+    for (int i = 0; i < n_errors; i++) {
+        fprintf(out, "[%d]: lexema %s incompatível com a linguagem\n",
+            list->items[errors_index[i]].line,
+            list->items[errors_index[i]].lexeme
+        );
+    }
 }
 
 TokenList create_token_list()
@@ -145,7 +186,8 @@ void add_token(TokenList *list, Token token)
 
 void print_token_list(TokenList *list)
 {
-    for (int i = 0; i < list->count; i++) {
+    for (int i = 0; i < list->count; i++)
+    {
         print_token(list->items[i]);
         printf("\n");
     }
