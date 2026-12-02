@@ -135,21 +135,20 @@ static DataTypes function_return_type(Parser *parser)
 
 static void variable_list(Parser *parser, char ***names, int *count, int *cap)
 {
-    if (curr_token(parser) == ID)
-    {
-        if (*count >= *cap)
-        {
-            *cap *= 2;
-            *names = realloc(*names, sizeof(char *) * (*cap));
-        }
-        (*names)[(*count)++] = curr_lexeme(parser);
-        advance_token(parser);
-    }
-    else
+    if (curr_token(parser) != ID)
     {
         write_error(parser, "expected variable identifier");
+        return;
     }
 
+    if (*count >= *cap)
+    {
+        *cap *= 2;
+        *names = realloc(*names, sizeof(char *) * (*cap));
+    }
+    (*names)[(*count)++] = curr_lexeme(parser);
+    advance_token(parser);
+    
     if (curr_token(parser) == COMMA)
     {
         advance_token(parser);
