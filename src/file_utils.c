@@ -23,11 +23,11 @@ char *read_file(char *path)
         return NULL;
     }
 
-    fread(source_code, 1, file_size, file);
+    size_t bytes_read = fread(source_code, 1, file_size, file);
 
     fclose(file);
 
-    source_code[file_size + 1] = '\0';
+    source_code[bytes_read] = '\0';
 
     return source_code;
 }
