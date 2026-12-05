@@ -30,6 +30,12 @@ typedef struct SymbolEntry
     int cap_calls;
 } SymbolEntry;
 
+typedef struct Redeclaration
+{
+    char *name;
+    int line;
+} Redeclaration;
+
 typedef struct SymbolTable
 {
     char *scope_name;
@@ -37,6 +43,9 @@ typedef struct SymbolTable
     SymbolEntry *entries;
     int count;
     int capacity;
+    Redeclaration *redeclarations;
+    int num_redeclarations;
+    int cap_redeclarations;
 } SymbolTable;
 
 typedef struct SymbolTableList
@@ -57,6 +66,7 @@ void free_symbol_table_list(SymbolTableList *list);
 SymbolTable *create_symbol_table(const char *scope_name, DataTypes ret_type);
 SymbolEntry *insert_symbol(SymbolTable *table, const char *name, DataTypes datatype, int is_param, int pos_param);
 SymbolEntry *lookup_symbol(SymbolTable *table, const char *name);
+void record_redeclaration(SymbolTable *table, const char *name, int line);
 
 // Funções para registro de chamadas de função
 FunctionRegister *create_function_register(const char *name, int num_args, char **args);
