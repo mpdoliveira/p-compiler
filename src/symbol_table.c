@@ -68,6 +68,9 @@ SymbolTable *create_symbol_table(const char *scope_name, DataTypes ret_type)
     table->capacity = 10;
     table->count = 0;
     table->entries = malloc(sizeof(SymbolEntry) * table->capacity);
+    table->redeclarations = NULL;
+    table->num_redeclarations = 0;
+    table->cap_redeclarations = 0;
     return table;
 }
 
@@ -107,6 +110,27 @@ SymbolEntry *insert_symbol(SymbolTable *table, const char *name, DataTypes datat
     entry->cap_calls = 0;
 
     return entry;
+}
+
+void record_redeclaration(SymbolTable *table, const char *name, int line)
+{
+    if (!table || !name)
+        return;
+
+    if (table->redeclarations == NULL)
+    {
+        table->cap_redeclarations = 4;
+        table->redeclarations = malloc(sizeof(Redeclaration) * table->cap_redeclarations);
+    }
+    else if (table->num_redeclarations >= table->cap_redeclarations)
+    {
+        table->cap_redeclarations *= 2;
+        table->redeclarations = realloc(table->redeclarations, sizeof(Redeclaration) * table->cap_redeclarations);
+    }
+
+    table->redeclarations[table->num_redeclarations].name = dup_str(name);
+    table->redeclarations[table->num_redeclarations].line = line;
+    table->num_redeclarations++;
 }
 
 FunctionRegister *create_function_register(const char *name, int num_args, char **args)
@@ -209,6 +233,11 @@ void free_symbol_table_list(SymbolTableList *list)
             free(e->call_refs);
         }
         free(t->entries);
+        for (int r = 0; r < t->num_redeclarations; r++)
+        {
+            free(t->redeclarations[r].name);
+        }
+        free(t->redeclarations);
         free(t->scope_name);
         free(t);
     }
