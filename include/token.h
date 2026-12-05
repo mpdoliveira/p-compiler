@@ -1,6 +1,8 @@
 #ifndef TOKEN_H
 #define TOKEN_H
 
+#include <stdio.h>
+
 typedef enum TokenType
 {
     TOKEN_ERROR,
@@ -51,8 +53,6 @@ typedef struct Token
 
 void print_token (Token token);
 
-void fprint_token_list(TokenList *list, FILE *out);
-
 typedef struct TokenList
 {
     Token *items;
@@ -67,6 +67,8 @@ TokenList create_token_list();
 void add_token(TokenList *list, Token token);
 
 void print_token_list(TokenList *list);
+
+void fprint_token_list(TokenList *list, FILE *out);
 
 void free_token_list(TokenList *list);
 
