@@ -51,6 +51,8 @@ typedef struct Token
 
 void print_token (Token token);
 
+void fprint_token_list(TokenList *list, FILE *out);
+
 typedef struct TokenList
 {
     Token *items;
