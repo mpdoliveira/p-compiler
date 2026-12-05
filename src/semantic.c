@@ -10,8 +10,8 @@ typedef struct SemanticContext
     int error_count;
 } SemanticContext;
 
-
-
+static DataTypes check_expr(SemanticContext *ctx, Astnode *node);
+static void check_stmt(SemanticContext *ctx, Astnode *node);
 
 static void report_semantic_error(SemanticContext *ctx, int line, const char *fmt, ...)
 {
