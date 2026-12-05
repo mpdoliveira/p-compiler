@@ -7,6 +7,7 @@
 #include "symbol_table.h"
 #include "ast.h"
 #include "parser.h"
+#include "semantic.h"
 
 int main(int argc, char *argv[])
 {
@@ -34,14 +35,16 @@ int main(int argc, char *argv[])
 
     FILE *lex_file = fopen("tokens_saida.txt", "w");
     FILE *err_file = fopen("erros_sintaticos.txt", "w");
+    FILE *sem_file = fopen("erros_semanticos.txt", "w");
     FILE *sym_file = fopen("tabelas_simbolos.txt", "w");
     FILE *ast_file = fopen("asa_saida.txt", "w");
 
-    if (!lex_file || !err_file || !sym_file || !ast_file)
+    if (!lex_file || !err_file || !sem_file || !sym_file || !ast_file)
     {
         printf("Erro ao criar arquivos de saida.\n");
         if (lex_file) fclose(lex_file);
         if (err_file) fclose(err_file);
+        if (sem_file) fclose(sem_file);
         if (sym_file) fclose(sym_file);
         if (ast_file) fclose(ast_file);
         free(source_file);
@@ -55,12 +58,14 @@ int main(int argc, char *argv[])
     AstGlobalMap ast_map = create_ast_global_map();
 
     parse_tokens(&token_list, &tables, &ast_map, err_file);
+    semantic_analyze(&ast_map, &tables, sem_file);
 
     print_all_symbol_tables(&tables, sym_file);
     print_all_asts(&ast_map, ast_file);
 
     fclose(lex_file);
     fclose(err_file);
+    fclose(sem_file);
     fclose(sym_file);
     fclose(ast_file);
 
@@ -72,6 +77,7 @@ int main(int argc, char *argv[])
     printf("Analise concluida. Saidas geradas:\n");
     printf(" - tokens_saida.txt\n");
     printf(" - erros_sintaticos.txt\n");
+    printf(" - erros_semanticos.txt\n");
     printf(" - tabelas_simbolos.txt\n");
     printf(" - asa_saida.txt\n");
 
