@@ -31,6 +31,7 @@ typedef struct Astnode
     DataTypes data_type;
     char *op;
     char *lexeme;
+    int line;
 } Astnode;
 
 typedef struct AstEntry
@@ -47,6 +48,7 @@ typedef struct AstGlobalMap
 } AstGlobalMap;
 
 Astnode *create_ast_node(NodeType type, const char *lexeme, const char *op, DataTypes data_type);
+void ast_set_line(Astnode *node, int line);
 void ast_add_child(Astnode *parent, Astnode *child);
 void print_ast(Astnode *node, int depth, FILE *out);
 void free_ast(Astnode *node);

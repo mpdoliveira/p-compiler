@@ -59,7 +59,16 @@ Astnode *create_ast_node(NodeType type, const char *lexeme, const char *op, Data
     node->data_type = data_type;
     node->op = dup_str_ast(op);
     node->lexeme = dup_str_ast(lexeme);
+    node->line = 0;
     return node;
+}
+
+void ast_set_line(Astnode *node, int line)
+{
+    if (node)
+    {
+        node->line = line;
+    }
 }
 
 void ast_add_child(Astnode *parent, Astnode *child)
@@ -99,6 +108,12 @@ void print_ast(Astnode *node, int depth, FILE *out)
     if (node->lexeme)
     {
         fprintf(out, " [%s]", node->lexeme);
+    }
+    if (node->data_type != DATA_ERROR && node->node_type != NODE_BLOCO &&
+        node->node_type != NODE_IF && node->node_type != NODE_WHILE &&
+        node->node_type != NODE_PRINT)
+    {
+        fprintf(out, " : %s", datatype_to_string(node->data_type));
     }
     fprintf(out, "\n");
 
