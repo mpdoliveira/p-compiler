@@ -40,6 +40,161 @@ static void report_semantic_error(SemanticContext *ctx, int line, const char *fm
     ctx->error_count++;
 }
 
+static DataTypes check_id_expr(SemanticContext *ctx, Astnode *node)
+{
+    if (!node || !node->lexeme || !ctx->current_table)
+        return DATA_ERROR;
+
+    SymbolEntry *entry = lookup_symbol(ctx->current_table, node->lexeme);
+    if (!entry)
+    {
+        report_semantic_error(ctx, node->line,
+                              "variavel '%s' nao declarada",
+                              node->lexeme);
+        node->data_type = DATA_ERROR;
+        return DATA_ERROR;
+    }
+
+    node->data_type = entry->datatype;
+    return entry->datatype;
+}
+
+static DataTypes check_arit_op(SemanticContext *ctx, Astnode *node)
+{
+    if (node->num_children < 2)
+        return DATA_ERROR;
+
+    DataTypes left = check_expr(ctx, node->children[0]);
+    DataTypes right = check_expr(ctx, node->children[1]);
+
+    if (left == DATA_ERROR || right == DATA_ERROR)
+    {
+        node->data_type = DATA_ERROR;
+        return DATA_ERROR;
+    }
+
+    if (!are_types_compatible(left, right))
+    {
+        report_semantic_error(ctx, node->line,
+                              "incompatibilidade de tipos na expressao '%s' (%s e %s)",
+                              node->op ? node->op : "?",
+                              datatype_to_string(left),
+                              datatype_to_string(right));
+        node->data_type = DATA_ERROR;
+        return DATA_ERROR;
+    }
+
+    if (!is_numeric_type(left))
+    {
+        report_semantic_error(ctx, node->line,
+                              "operador aritmetico '%s' nao suporta tipo %s",
+                              node->op ? node->op : "?",
+                              datatype_to_string(left));
+        node->data_type = DATA_ERROR;
+        return DATA_ERROR;
+    }
+
+    node->data_type = left;
+    return left;
+}
+
+static DataTypes check_rel_op(SemanticContext *ctx, Astnode *node)
+{
+    if (node->num_children < 2)
+        return DATA_ERROR;
+
+    DataTypes left = check_expr(ctx, node->children[0]);
+    DataTypes right = check_expr(ctx, node->children[1]);
+
+    if (left == DATA_ERROR || right == DATA_ERROR)
+    {
+        node->data_type = DATA_ERROR;
+        return DATA_ERROR;
+    }
+
+    if (!are_types_compatible(left, right) || left == DATA_VOID)
+    {
+        report_semantic_error(ctx, node->line,
+                              "incompatibilidade de tipos na expressao relacional '%s' (%s e %s)",
+                              node->op ? node->op : "?",
+                              datatype_to_string(left),
+                              datatype_to_string(right));
+        node->data_type = DATA_ERROR;
+        return DATA_ERROR;
+    }
+
+    node->data_type = DATA_INT;
+    return DATA_INT;
+}
+
+static DataTypes check_call_expr(SemanticContext *ctx, Astnode *node)
+{
+    for (int i = 0; i < node->num_children; i++)
+    {
+        check_expr(ctx, node->children[i]);
+    }
+
+    SymbolTable *target = find_symbol_table(ctx->all_tables, node->lexeme);
+    if (!target)
+    {
+        report_semantic_error(ctx, node->line,
+                              "funcao '%s' nao declarada",
+                              node->lexeme ? node->lexeme : "");
+        node->data_type = DATA_ERROR;
+        return DATA_ERROR;
+    }
+
+    int expected_params = count_function_params(target);
+    if (node->num_children != expected_params)
+    {
+        report_semantic_error(ctx, node->line,
+                              "chamada para '%s' esperava %d argumento(s), mas recebeu %d",
+                              node->lexeme, expected_params, node->num_children);
+    }
+
+    int limit = node->num_children < expected_params ? node->num_children : expected_params;
+    for (int i = 0; i < limit; i++)
+    {
+        SymbolEntry *param = find_param_by_index(target, i);
+        DataTypes arg_type = node->children[i] ? node->children[i]->data_type : DATA_ERROR;
+        if (param && arg_type != DATA_ERROR && !are_types_compatible(param->datatype, arg_type))
+        {
+            report_semantic_error(ctx, node->line,
+                                  "argumento %d da chamada '%s' incompativel: esperado %s, obtido %s",
+                                  i + 1, node->lexeme,
+                                  datatype_to_string(param->datatype),
+                                  datatype_to_string(arg_type));
+        }
+    }
+
+    node->data_type = target->ret_type;
+    return target->ret_type;
+}
+
+static DataTypes check_expr(SemanticContext *ctx, Astnode *node)
+{
+    if (!node)
+        return DATA_ERROR;
+
+    switch (node->node_type)
+    {
+    case NODE_INT_CONST:
+    case NODE_FLOAT_CONST:
+    case NODE_CHAR_CONST:
+        return node->data_type;
+    case NODE_ID:
+        return check_id_expr(ctx, node);
+    case NODE_ARIT_OP:
+        return check_arit_op(ctx, node);
+    case NODE_REL_OP:
+        return check_rel_op(ctx, node);
+    case NODE_CALL:
+        return check_call_expr(ctx, node);
+    default:
+        return DATA_ERROR;
+    }
+}
+
 static void check_assign_stmt(SemanticContext *ctx, Astnode *node)
 {
     if (node->num_children < 2)
