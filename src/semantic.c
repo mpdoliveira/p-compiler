@@ -40,6 +40,58 @@ static void report_semantic_error(SemanticContext *ctx, int line, const char *fm
     ctx->error_count++;
 }
 
+static int are_types_compatible(DataTypes expected, DataTypes actual)
+{
+    if (expected == DATA_ERROR || actual == DATA_ERROR)
+    {
+        return 0;
+    }
+    return expected == actual;
+}
+
+static int is_numeric_type(DataTypes type)
+{
+    return type == DATA_INT || type == DATA_FLOAT;
+}
+
+static int count_function_params(SymbolTable *table)
+{
+    int count = 0;
+    for (int i = 0; i < table->count; i++)
+    {
+        if (table->entries[i].is_param)
+        {
+            count++;
+        }
+    }
+    return count;
+}
+
+static SymbolEntry *find_param_by_index(SymbolTable *table, int index)
+{
+    for (int i = 0; i < table->count; i++)
+    {
+        if (table->entries[i].is_param && table->entries[i].pos_param == index)
+        {
+            return &table->entries[i];
+        }
+    }
+    return NULL;
+}
+
+static void check_redeclarations(SemanticContext *ctx, SymbolTable *table)
+{
+    if (!table)
+        return;
+
+    for (int i = 0; i < table->num_redeclarations; i++)
+    {
+        report_semantic_error(ctx, table->redeclarations[i].line,
+                              "variavel ou parametro '%s' redeclarado",
+                              table->redeclarations[i].name);
+    }
+}
+
 static DataTypes check_id_expr(SemanticContext *ctx, Astnode *node)
 {
     if (!node || !node->lexeme || !ctx->current_table)
