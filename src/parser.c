@@ -156,8 +156,21 @@ static void variable_list(Parser *parser, char ***names, int *count, int *cap)
     }
 }
 
+static void declare_symbol_checked(Parser *parser, const char *name, DataTypes datatype, int is_param, int pos_param, int line)
+{
+    if (lookup_symbol(parser->current_table, name) != NULL)
+    {
+        record_redeclaration(parser->current_table, name, line);
+    }
+    else
+    {
+        insert_symbol(parser->current_table, name, datatype, is_param, pos_param);
+    }
+}
+
 static void declaration(Parser *parser)
 {
+    int decl_line = curr_line(parser);
     consume(parser, LET, "expected 'let'");
 
     int cap = 4, count = 0;
@@ -168,21 +181,22 @@ static void declaration(Parser *parser)
     DataTypes var_type = type(parser);
     consume(parser, SEMICOLON, "expected ';'");
 
-   for (int i = 0; i < count; i++)
+    for (int i = 0; i < count; i++)
     {
-        insert_symbol(parser->current_table, names[i], var_type, 0, -1);
+        declare_symbol_checked(parser, names[i], var_type, 0, -1, decl_line);
     }
     free(names);
 }
 
 static void parameter_list(Parser *parser, int param_index)
 {
+    int param_line = curr_line(parser);
     char *param_name = curr_lexeme(parser);
     consume(parser, ID, "expected parameter name");
     consume(parser, COLON, "expected ':'");
     DataTypes param_type = type(parser);
 
-    insert_symbol(parser->current_table, param_name, param_type, 1, param_index);
+    declare_symbol_checked(parser, param_name, param_type, 1, param_index, param_line);
 
     if (curr_token(parser) == COMMA)
     {
@@ -297,11 +311,13 @@ static Astnode *atribution_or_call(Parser *parser, Astnode *idnode)
 {
     if (curr_token(parser) == ASSIGN)
     {
+        int line = curr_line(parser);
         advance_token(parser);
         Astnode *noexpr = expression(parser);
         consume(parser, SEMICOLON, "expected ';'");
 
         Astnode *noassign = create_ast_node(NODE_ASSIGN, NULL, "=", DATA_ERROR);
+        ast_set_line(noassign, line);
         ast_add_child(noassign, idnode);
         ast_add_child(noassign, noexpr);
         return noassign;
@@ -325,7 +341,9 @@ static Astnode *command(Parser *parser)
 
     if (tok == ID)
     {
+        int line = curr_line(parser);
         Astnode *idnode = create_ast_node(NODE_ID, curr_lexeme(parser), NULL, DATA_ERROR);
+        ast_set_line(idnode, line);
         advance_token(parser);
         return atribution_or_call(parser, idnode);
     }
@@ -335,17 +353,20 @@ static Astnode *command(Parser *parser)
     }
     else if (tok == WHILE)
     {
+        int line = curr_line(parser);
         advance_token(parser);
         Astnode *noexpr = expression(parser);
         Astnode *nobloco = block(parser);
 
         Astnode *nowhile = create_ast_node(NODE_WHILE, NULL, NULL, DATA_VOID);
+        ast_set_line(nowhile, line);
         ast_add_child(nowhile, noexpr);
         ast_add_child(nowhile, nobloco);
         return nowhile;
     }
     else if (tok == PRINTLN)
     {
+        int line = curr_line(parser);
         advance_token(parser);
         consume(parser, LBRACKET, "expected '(' after println");
 
@@ -354,6 +375,7 @@ static Astnode *command(Parser *parser)
         consume(parser, COMMA, "expected ','");
 
         Astnode *print_node = create_ast_node(NODE_PRINT, fmt, NULL, DATA_VOID);
+        ast_set_line(print_node, line);
 
         insert_symbol(parser->current_table, "println", DATA_VOID, 0, -1);
 
@@ -368,11 +390,13 @@ static Astnode *command(Parser *parser)
     }
     else if (tok == RETURN)
     {
+        int line = curr_line(parser);
         advance_token(parser);
         Astnode *noexpr = expression(parser);
         consume(parser, SEMICOLON, "expected ';'");
 
         Astnode *noreturn = create_ast_node(NODE_RETURN, NULL, NULL, DATA_ERROR);
+        ast_set_line(noreturn, line);
         ast_add_child(noreturn, noexpr);
         return noreturn;
     }
@@ -386,11 +410,13 @@ static Astnode *command_if(Parser *parser)
 {
     if (curr_token(parser) == IF)
     {
+        int line = curr_line(parser);
         advance_token(parser);
         Astnode *noexpr = expression(parser);
         Astnode *nobloco = block(parser);
 
         Astnode *noif = create_ast_node(NODE_IF, NULL, NULL, DATA_VOID);
+        ast_set_line(noif, line);
         ast_add_child(noif, noexpr);
         ast_add_child(noif, nobloco);
         return command_if_not(parser, noif);
@@ -423,9 +449,11 @@ static Astnode *expression_opt(Parser *parser, Astnode *left)
 {
     if (curr_token(parser) == EQ || curr_token(parser) == NE)
     {
+        int line = curr_line(parser);
         char *op = op_equal(parser);
         Astnode *right = rel(parser);
         Astnode *node = create_ast_node(NODE_REL_OP, NULL, op, DATA_INT);
+        ast_set_line(node, line);
         ast_add_child(node, left);
         ast_add_child(node, right);
         return expression_opt(parser, node);
@@ -456,9 +484,11 @@ static Astnode *rel_opt(Parser *parser, Astnode *left)
     TokenType tok = curr_token(parser);
     if (tok == LT || tok == LE || tok == GT || tok == GE)
     {
+        int line = curr_line(parser);
         char *op = op_rel(parser);
         Astnode *right = addition(parser);
         Astnode *node = create_ast_node(NODE_REL_OP, NULL, op, DATA_INT);
+        ast_set_line(node, line);
         ast_add_child(node, left);
         ast_add_child(node, right);
         return rel_opt(parser, node);
@@ -489,9 +519,11 @@ static Astnode *addition_opt(Parser *parser, Astnode *left)
 {
     if (curr_token(parser) == PLUS || curr_token(parser) == MINUS)
     {
+        int line = curr_line(parser);
         char *op = op_addition(parser);
         Astnode *right = term(parser);
         Astnode *node = create_ast_node(NODE_ARIT_OP, NULL, op, DATA_ERROR);
+        ast_set_line(node, line);
         ast_add_child(node, left);
         ast_add_child(node, right);
         return addition_opt(parser, node);
@@ -521,9 +553,11 @@ static Astnode *term_opt(Parser *parser, Astnode *left)
 {
     if (curr_token(parser) == MULT || curr_token(parser) == DIV)
     {
+        int line = curr_line(parser);
         char *op = op_mult(parser);
         Astnode *right = factor(parser);
         Astnode *node = create_ast_node(NODE_ARIT_OP, NULL, op, DATA_ERROR);
+        ast_set_line(node, line);
         ast_add_child(node, left);
         ast_add_child(node, right);
         return term_opt(parser, node);
@@ -549,13 +583,16 @@ static Astnode *factor(Parser *parser)
 
     if (tok == ID)
     {
+        int line = curr_line(parser);
         char *lex = curr_lexeme(parser);
         advance_token(parser);
         if (curr_token(parser) == LBRACKET)
         {
             return function_call(parser, lex);
         }
-        return create_ast_node(NODE_ID, lex, NULL, DATA_ERROR);
+        Astnode *id_node = create_ast_node(NODE_ID, lex, NULL, DATA_ERROR);
+        ast_set_line(id_node, line);
+        return id_node;
     }
     else if (tok == INT_CONST)
     {
@@ -590,9 +627,11 @@ static Astnode *factor(Parser *parser)
 
 static Astnode *function_call(Parser *parser, const char *func_name)
 {
+    int line = curr_line(parser);
     consume(parser, LBRACKET, "expected '('");
 
     Astnode *call_node = create_ast_node(NODE_CALL, func_name, NULL, DATA_ERROR);
+    ast_set_line(call_node, line);
 
     int cap = 4, count = 0;
     char **arg_lexemes = malloc(sizeof(char *) * cap);
@@ -652,6 +691,7 @@ static Astnode *arg(Parser *parser, char **out_lexeme)
 
     if (tok == ID)
     {
+        int line = curr_line(parser);
         char *lex = curr_lexeme(parser);
         *out_lexeme = lex;
         advance_token(parser);
@@ -659,7 +699,9 @@ static Astnode *arg(Parser *parser, char **out_lexeme)
         {
             return function_call(parser, lex);
         }
-        return create_ast_node(NODE_ID, lex, NULL, DATA_ERROR);
+        Astnode *id_node = create_ast_node(NODE_ID, lex, NULL, DATA_ERROR);
+        ast_set_line(id_node, line);
+        return id_node;
     }
     else if (tok == INT_CONST)
     {
