@@ -39,3 +39,4 @@ static void report_semantic_error(SemanticContext *ctx, int line, const char *fm
 
     ctx->error_count++;
 }
+
