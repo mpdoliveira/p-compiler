@@ -1,15 +1,22 @@
-Table of simbolos de calculadora:
+Tabela de simbolos de sem_retorno:
 chave        name         datatype           is_param   pos_param  call_refs
-op           op           DataTypes::char    true       0          NULL
-x            x            DataTypes::float   true       1          NULL
-y            y            DataTypes::float   true       2          NULL
-ret_type(calculadora) = DataTypes::float
+x            x            DataTypes::int     true       0          NULL
+ret_type(sem_retorno) = DataTypes::void
 
-Table of simbolos de main:
+Tabela de simbolos de calcula:
 chave        name         datatype           is_param   pos_param  call_refs
-a            a            DataTypes::float   false      -1         NULL
-b            b            DataTypes::float   false      -1         NULL
+a            a            DataTypes::int     true       0          NULL
+b            b            DataTypes::float   true       1          NULL
+c            c            DataTypes::char    false      -1         NULL
+r            r            DataTypes::int     false      -1         NULL
+ret_type(calcula) = DataTypes::int
+
+Tabela de simbolos de main:
+chave        name         datatype           is_param   pos_param  call_refs
+x            x            DataTypes::int     false      -1         NULL
+y            y            DataTypes::float   false      -1         NULL
+calcula      calcula      DataTypes::int     false      -1         [name: calcula, num_args: 1, args: (x)] [name: calcula, num_args: 2, args: (y, x)] 
+sem_retorno  sem_retorno  DataTypes::void    false      -1         [name: sem_retorno, num_args: 1, args: (x)] [name: sem_retorno, num_args: 1, args: (x)] 
 println      println      DataTypes::void    false      -1         NULL
-calculadora  calculadora  DataTypes::float   false      -1         [name: calculadora, num_args: 3, args: (*, a, b)] 
 ret_type(main) = DataTypes::void
 

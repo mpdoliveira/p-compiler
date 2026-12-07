@@ -1,0 +1,46 @@
+fn mostrar_valor(v: int) {
+    println("valor = {}", v);
+}
+
+fn maior(a: int, b: int) -> int {
+    let m: int;
+    m = a;
+    if b > m {
+        m = b;
+    }
+    else {
+        m = a;
+    }
+    return m;
+}
+
+fn main() {
+    let x_1, y_2, res: int;
+    let f1, f2: float;
+    let letra: char;
+
+    x_1 = (10 + 5) * 2 - 4 / 2;
+    y_2 = 20;
+    f1 = 2.5;
+    f2 = 5.0;
+    letra = '_';
+
+    res = maior(x_1, y_2);
+    res = maior(res, 100);
+    mostrar_valor(res);
+
+    if x_1 != y_2 {
+        if f1 <= f2 {
+            if f2 >= f1 {
+                println("maior = {}, letra = {}", res, letra);
+            }
+        }
+    }
+
+    res = dobro(x_1);
+    println("dobro = {}", res);
+}
+
+fn dobro(n: int) -> int {
+    return n * 2;
+}

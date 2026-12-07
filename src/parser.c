@@ -156,21 +156,24 @@ static void variable_list(Parser *parser, char ***names, int *count, int *cap)
     }
 }
 
-static void declare_symbol_checked(Parser *parser, const char *name, DataTypes datatype, int is_param, int pos_param, int line)
+static void declare_symbol_checked(Parser *parser, const char *name, DataTypes datatype, int is_param, int pos_param, int line, int decl_pos)
 {
-    if (lookup_symbol(parser->current_table, name) != NULL)
+    if (lookup_variable(parser->current_table, name) != NULL)
     {
         record_redeclaration(parser->current_table, name, line);
     }
     else
     {
-        insert_symbol(parser->current_table, name, datatype, is_param, pos_param);
+        SymbolEntry *entry = insert_symbol(parser->current_table, name, datatype, is_param, pos_param);
+        entry->decl_line = line;
+        entry->decl_pos = decl_pos;
     }
 }
 
 static void declaration(Parser *parser)
 {
     int decl_line = curr_line(parser);
+    int decl_pos = parser->position;
     consume(parser, LET, "expected 'let'");
 
     int cap = 4, count = 0;
@@ -183,7 +186,7 @@ static void declaration(Parser *parser)
 
     for (int i = 0; i < count; i++)
     {
-        declare_symbol_checked(parser, names[i], var_type, 0, -1, decl_line);
+        declare_symbol_checked(parser, names[i], var_type, 0, -1, decl_line, decl_pos);
     }
     free(names);
 }
@@ -191,12 +194,13 @@ static void declaration(Parser *parser)
 static void parameter_list(Parser *parser, int param_index)
 {
     int param_line = curr_line(parser);
+    int param_pos = parser->position;
     char *param_name = curr_lexeme(parser);
     consume(parser, ID, "expected parameter name");
     consume(parser, COLON, "expected ':'");
     DataTypes param_type = type(parser);
 
-    declare_symbol_checked(parser, param_name, param_type, 1, param_index, param_line);
+    declare_symbol_checked(parser, param_name, param_type, 1, param_index, param_line, param_pos);
 
     if (curr_token(parser) == COMMA)
     {
@@ -220,13 +224,16 @@ static char *function_name(Parser *parser)
 
 static void function(Parser *parser)
 {
+    int fn_line = curr_line(parser);
     consume(parser, FUNCTION, "functions must commence with fn");
 
     char *nome = function_name(parser);
 
     Astnode *nofn = create_ast_node(NODE_FUNCTION, nome, NULL, DATA_VOID);
+    ast_set_line(nofn, fn_line);
 
     SymbolTable *fn_table = create_symbol_table(nome, DATA_VOID);
+    fn_table->decl_line = fn_line;
     add_symbol_table(parser->all_tables, fn_table);
     parser->current_table = fn_table;
 
@@ -259,6 +266,19 @@ static void program(Parser *parser)
 {
     function(parser);
     function_seq(parser);
+
+    while (curr_token(parser) != END)
+    {
+        write_error(parser, "unexpected token outside function");
+        while (curr_token(parser) != END && curr_token(parser) != FUNCTION)
+        {
+            advance_token(parser);
+        }
+        if (curr_token(parser) == FUNCTION)
+        {
+            function_seq(parser);
+        }
+    }
 }
 
 static Astnode *block(Parser *parser)
@@ -274,7 +294,7 @@ static void sequence(Parser *parser, Astnode *nobloco)
 {
     TokenType tok = curr_token(parser);
 
-    if (tok == RBRACE || tok == END)
+    if (tok == RBRACE || tok == END || tok == FUNCTION)
     {
         return;
     }
@@ -294,6 +314,7 @@ static void sequence(Parser *parser, Astnode *nobloco)
     {
         write_error(parser, "unexpected token in sequence");
         advance_token(parser);
+        sequence(parser, nobloco);
     }
 }
 
@@ -302,7 +323,7 @@ static void register_call_in_symbol_table(Parser *parser, const char *called_nam
     SymbolTable *target_fn = find_symbol_table(parser->all_tables, called_name);
     DataTypes call_ret_type = target_fn ? target_fn->ret_type : DATA_VOID;
 
-    SymbolEntry *entry = insert_symbol(parser->current_table, called_name, call_ret_type, 0, -1);
+    SymbolEntry *entry = insert_call_symbol(parser->current_table, called_name, call_ret_type);
     FunctionRegister *reg = create_function_register(called_name, num_args, args);
     add_call_register(entry, reg);
 }
@@ -342,8 +363,9 @@ static Astnode *command(Parser *parser)
     if (tok == ID)
     {
         int line = curr_line(parser);
+        int pos = parser->position;
         Astnode *idnode = create_ast_node(NODE_ID, curr_lexeme(parser), NULL, DATA_ERROR);
-        ast_set_line(idnode, line);
+        ast_set_location(idnode, line, pos);
         advance_token(parser);
         return atribution_or_call(parser, idnode);
     }
@@ -377,7 +399,7 @@ static Astnode *command(Parser *parser)
         Astnode *print_node = create_ast_node(NODE_PRINT, fmt, NULL, DATA_VOID);
         ast_set_line(print_node, line);
 
-        insert_symbol(parser->current_table, "println", DATA_VOID, 0, -1);
+        insert_call_symbol(parser->current_table, "println", DATA_VOID);
 
         int cap = 4, count = 0;
         char **arg_lexemes = malloc(sizeof(char *) * cap);
@@ -432,7 +454,7 @@ static Astnode *command_if_not(Parser *parser, Astnode *noif)
     if (curr_token(parser) == ELSE)
     {
         advance_token(parser);
-        // Seção 9.10: Adiciona o 3º filho (ramo falso) ao IfNode[cite: 10, 13]
+        // Seção 9.10: Adiciona o 3º filho (ramo falso) ao IfNode
         Astnode *noelse = command_if(parser);
         ast_add_child(noif, noelse);
     }
@@ -584,6 +606,7 @@ static Astnode *factor(Parser *parser)
     if (tok == ID)
     {
         int line = curr_line(parser);
+        int pos = parser->position;
         char *lex = curr_lexeme(parser);
         advance_token(parser);
         if (curr_token(parser) == LBRACKET)
@@ -591,24 +614,27 @@ static Astnode *factor(Parser *parser)
             return function_call(parser, lex);
         }
         Astnode *id_node = create_ast_node(NODE_ID, lex, NULL, DATA_ERROR);
-        ast_set_line(id_node, line);
+        ast_set_location(id_node, line, pos);
         return id_node;
     }
     else if (tok == INT_CONST)
     {
         Astnode *node = create_ast_node(NODE_INT_CONST, curr_lexeme(parser), NULL, DATA_INT);
+        ast_set_location(node, curr_line(parser), parser->position);
         advance_token(parser);
         return node;
     }
     else if (tok == FLOAT_CONST)
     {
         Astnode *node = create_ast_node(NODE_FLOAT_CONST, curr_lexeme(parser), NULL, DATA_FLOAT);
+        ast_set_location(node, curr_line(parser), parser->position);
         advance_token(parser);
         return node;
     }
     else if (tok == CHAR_LITERAL)
     {
         Astnode *node = create_ast_node(NODE_CHAR_CONST, curr_lexeme(parser), NULL, DATA_CHAR);
+        ast_set_location(node, curr_line(parser), parser->position);
         advance_token(parser);
         return node;
     }
@@ -692,6 +718,7 @@ static Astnode *arg(Parser *parser, char **out_lexeme)
     if (tok == ID)
     {
         int line = curr_line(parser);
+        int pos = parser->position;
         char *lex = curr_lexeme(parser);
         *out_lexeme = lex;
         advance_token(parser);
@@ -700,13 +727,14 @@ static Astnode *arg(Parser *parser, char **out_lexeme)
             return function_call(parser, lex);
         }
         Astnode *id_node = create_ast_node(NODE_ID, lex, NULL, DATA_ERROR);
-        ast_set_line(id_node, line);
+        ast_set_location(id_node, line, pos);
         return id_node;
     }
     else if (tok == INT_CONST)
     {
         *out_lexeme = curr_lexeme(parser);
         Astnode *node = create_ast_node(NODE_INT_CONST, *out_lexeme, NULL, DATA_INT);
+        ast_set_location(node, curr_line(parser), parser->position);
         advance_token(parser);
         return node;
     }
@@ -714,6 +742,7 @@ static Astnode *arg(Parser *parser, char **out_lexeme)
     {
         *out_lexeme = curr_lexeme(parser);
         Astnode *node = create_ast_node(NODE_FLOAT_CONST, *out_lexeme, NULL, DATA_FLOAT);
+        ast_set_location(node, curr_line(parser), parser->position);
         advance_token(parser);
         return node;
     }
@@ -721,6 +750,7 @@ static Astnode *arg(Parser *parser, char **out_lexeme)
     {
         *out_lexeme = curr_lexeme(parser);
         Astnode *node = create_ast_node(NODE_CHAR_CONST, *out_lexeme, NULL, DATA_CHAR);
+        ast_set_location(node, curr_line(parser), parser->position);
         advance_token(parser);
         return node;
     }

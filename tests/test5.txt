@@ -1,0 +1,11 @@
+fn main() {
+    let a: int;
+    let b: float;
+    a = 10 @ 2;
+    a = 1e5;
+    b = 3.14.15;
+    if a ! 5 {
+        println("string sem fechamento, a);
+    }
+    #
+}

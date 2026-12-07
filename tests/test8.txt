@@ -1,0 +1,37 @@
+fn sem_retorno(x: int) {
+    return x;
+}
+
+fn calcula(a: int, b: float) -> int {
+    let c: char;
+    let r: int;
+    c = 'a';
+
+    r = a + b;
+    r = c + 'b';
+    r = b;
+
+    if a == b {
+        r = 1;
+    }
+    if b {
+        r = 2;
+    }
+    while c {
+        r = 3;
+    }
+
+    return b;
+}
+
+fn main() {
+    let x: int;
+    let y: float;
+    x = 10;
+    y = 2.5;
+
+    x = calcula(x);
+    x = calcula(y, x);
+    x = sem_retorno(x);
+    println("{}", sem_retorno(x));
+}

@@ -1,0 +1,13 @@
+[linha 2] Erro semantico em 'sem_retorno': funcao void nao pode retornar valor
+[linha 10] Erro semantico em 'calcula': incompatibilidade de tipos na expressao '+' (DataTypes::int e DataTypes::float)
+[linha 11] Erro semantico em 'calcula': operador aritmetico '+' nao suporta tipo DataTypes::char
+[linha 12] Erro semantico em 'calcula': incompatibilidade de tipos na atribuicao para 'r' (DataTypes::int = DataTypes::float)
+[linha 14] Erro semantico em 'calcula': incompatibilidade de tipos na expressao relacional '==' (DataTypes::int e DataTypes::float)
+[linha 17] Erro semantico em 'calcula': condicao do comando 'if' deve ser booleana/int, obtido DataTypes::float
+[linha 20] Erro semantico em 'calcula': condicao do comando 'while' deve ser booleana/int, obtido DataTypes::char
+[linha 24] Erro semantico em 'calcula': tipo de retorno incompativel: esperado DataTypes::int, obtido DataTypes::float
+[linha 33] Erro semantico em 'main': chamada para 'calcula' esperava 2 argumento(s), mas recebeu 1
+[linha 34] Erro semantico em 'main': argumento 1 da chamada 'calcula' incompativel: esperado DataTypes::int, obtido DataTypes::float
+[linha 34] Erro semantico em 'main': argumento 2 da chamada 'calcula' incompativel: esperado DataTypes::float, obtido DataTypes::int
+[linha 35] Erro semantico em 'main': incompatibilidade de tipos na atribuicao para 'x' (DataTypes::int = DataTypes::void)
+[linha 36] Erro semantico em 'main': argumento 1 de 'println' possui tipo void

@@ -1,0 +1,12 @@
+fn main() {
+    let a: int
+    let b: unknown;
+    +
+    a = 10;
+    println("{}", a);
+
+fn auxiliar(x: int) -> int {
+    return x + ;
+}
+
+let fora_de_funcao: int;

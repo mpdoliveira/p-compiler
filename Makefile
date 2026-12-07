@@ -18,7 +18,7 @@ $(TARGET): $(OBJ)
 	$(CC) $(OBJ) -o $@
 
 build/%.o: src/%.c
-	@if not exist build mkdir build
+	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 -include $(DEP)

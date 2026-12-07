@@ -65,6 +65,7 @@ SymbolTable *create_symbol_table(const char *scope_name, DataTypes ret_type)
     SymbolTable *table = malloc(sizeof(SymbolTable));
     table->scope_name = dup_str(scope_name);
     table->ret_type = ret_type;
+    table->decl_line = 0;
     table->capacity = 10;
     table->count = 0;
     table->entries = malloc(sizeof(SymbolEntry) * table->capacity);
@@ -86,14 +87,32 @@ SymbolEntry *lookup_symbol(SymbolTable *table, const char *name)
     return NULL;
 }
 
-SymbolEntry *insert_symbol(SymbolTable *table, const char *name, DataTypes datatype, int is_param, int pos_param)
+SymbolEntry *lookup_variable(SymbolTable *table, const char *name)
 {
-    SymbolEntry *existing = lookup_symbol(table, name);
-    if (existing != NULL)
+    for (int i = 0; i < table->count; i++)
     {
-        return existing;
+        if (!table->entries[i].is_func_call && strcmp(table->entries[i].name, name) == 0)
+        {
+            return &table->entries[i];
+        }
     }
+    return NULL;
+}
 
+SymbolEntry *lookup_call_symbol(SymbolTable *table, const char *name)
+{
+    for (int i = 0; i < table->count; i++)
+    {
+        if (table->entries[i].is_func_call && strcmp(table->entries[i].name, name) == 0)
+        {
+            return &table->entries[i];
+        }
+    }
+    return NULL;
+}
+
+static SymbolEntry *append_symbol_entry(SymbolTable *table, const char *name, DataTypes datatype, int is_param, int pos_param, int is_func_call)
+{
     if (table->count >= table->capacity)
     {
         table->capacity *= 2;
@@ -105,11 +124,36 @@ SymbolEntry *insert_symbol(SymbolTable *table, const char *name, DataTypes datat
     entry->datatype = datatype;
     entry->is_param = is_param;
     entry->pos_param = pos_param;
+    entry->is_func_call = is_func_call;
+    entry->decl_line = 0;
+    entry->decl_pos = -1;
     entry->call_refs = NULL;
     entry->num_calls = 0;
     entry->cap_calls = 0;
 
     return entry;
+}
+
+SymbolEntry *insert_symbol(SymbolTable *table, const char *name, DataTypes datatype, int is_param, int pos_param)
+{
+    SymbolEntry *existing = lookup_variable(table, name);
+    if (existing != NULL)
+    {
+        return existing;
+    }
+
+    return append_symbol_entry(table, name, datatype, is_param, pos_param, 0);
+}
+
+SymbolEntry *insert_call_symbol(SymbolTable *table, const char *name, DataTypes datatype)
+{
+    SymbolEntry *existing = lookup_call_symbol(table, name);
+    if (existing != NULL)
+    {
+        return existing;
+    }
+
+    return append_symbol_entry(table, name, datatype, 0, -1, 1);
 }
 
 void record_redeclaration(SymbolTable *table, const char *name, int line)
@@ -173,7 +217,7 @@ void print_all_symbol_tables(SymbolTableList *list, FILE *out)
     for (int i = 0; i < list->count; i++)
     {
         SymbolTable *t = list->tables[i];
-        fprintf(out, "Table of simbolos de %s:\n", t->scope_name);
+        fprintf(out, "Tabela de simbolos de %s:\n", t->scope_name);
         fprintf(out, "%-12s %-12s %-18s %-10s %-10s %s\n",
                 "chave", "name", "datatype", "is_param", "pos_param", "call_refs");
 

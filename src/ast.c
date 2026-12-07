@@ -60,6 +60,7 @@ Astnode *create_ast_node(NodeType type, const char *lexeme, const char *op, Data
     node->op = dup_str_ast(op);
     node->lexeme = dup_str_ast(lexeme);
     node->line = 0;
+    node->token_pos = -1;
     return node;
 }
 
@@ -68,6 +69,15 @@ void ast_set_line(Astnode *node, int line)
     if (node)
     {
         node->line = line;
+    }
+}
+
+void ast_set_location(Astnode *node, int line, int token_pos)
+{
+    if (node)
+    {
+        node->line = line;
+        node->token_pos = token_pos;
     }
 }
 

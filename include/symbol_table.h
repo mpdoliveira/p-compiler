@@ -25,6 +25,9 @@ typedef struct SymbolEntry
     DataTypes datatype;
     int is_param;
     int pos_param;
+    int is_func_call;
+    int decl_line;
+    int decl_pos;
     FunctionRegister **call_refs;
     int num_calls;
     int cap_calls;
@@ -40,6 +43,7 @@ typedef struct SymbolTable
 {
     char *scope_name;
     DataTypes ret_type;
+    int decl_line;
     SymbolEntry *entries;
     int count;
     int capacity;
@@ -65,7 +69,10 @@ void free_symbol_table_list(SymbolTableList *list);
 // Funções de gerenciamento de uma tabela de escopo
 SymbolTable *create_symbol_table(const char *scope_name, DataTypes ret_type);
 SymbolEntry *insert_symbol(SymbolTable *table, const char *name, DataTypes datatype, int is_param, int pos_param);
+SymbolEntry *insert_call_symbol(SymbolTable *table, const char *name, DataTypes datatype);
 SymbolEntry *lookup_symbol(SymbolTable *table, const char *name);
+SymbolEntry *lookup_variable(SymbolTable *table, const char *name);
+SymbolEntry *lookup_call_symbol(SymbolTable *table, const char *name);
 void record_redeclaration(SymbolTable *table, const char *name, int line);
 
 // Funções para registro de chamadas de função

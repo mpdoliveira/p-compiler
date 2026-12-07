@@ -1,5 +1,6 @@
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 #include "semantic.h"
 
 typedef struct SemanticContext
@@ -97,12 +98,21 @@ static DataTypes check_id_expr(SemanticContext *ctx, Astnode *node)
     if (!node || !node->lexeme || !ctx->current_table)
         return DATA_ERROR;
 
-    SymbolEntry *entry = lookup_symbol(ctx->current_table, node->lexeme);
+    SymbolEntry *entry = lookup_variable(ctx->current_table, node->lexeme);
     if (!entry)
     {
         report_semantic_error(ctx, node->line,
                               "variavel '%s' nao declarada",
                               node->lexeme);
+        node->data_type = DATA_ERROR;
+        return DATA_ERROR;
+    }
+
+    if (entry->decl_pos >= 0 && node->token_pos >= 0 && node->token_pos < entry->decl_pos)
+    {
+        report_semantic_error(ctx, node->line,
+                              "variavel '%s' utilizada antes de ser declarada (declarada na linha %d)",
+                              node->lexeme, entry->decl_line);
         node->data_type = DATA_ERROR;
         return DATA_ERROR;
     }
@@ -186,14 +196,27 @@ static DataTypes check_call_expr(SemanticContext *ctx, Astnode *node)
         check_expr(ctx, node->children[i]);
     }
 
+    SymbolEntry *call_entry = ctx->current_table
+                                  ? lookup_call_symbol(ctx->current_table, node->lexeme)
+                                  : NULL;
+
     SymbolTable *target = find_symbol_table(ctx->all_tables, node->lexeme);
     if (!target)
     {
+        if (call_entry)
+        {
+            call_entry->datatype = DATA_ERROR;
+        }
         report_semantic_error(ctx, node->line,
                               "funcao '%s' nao declarada",
                               node->lexeme ? node->lexeme : "");
         node->data_type = DATA_ERROR;
         return DATA_ERROR;
+    }
+
+    if (call_entry)
+    {
+        call_entry->datatype = target->ret_type;
     }
 
     int expected_params = count_function_params(target);
@@ -397,12 +420,12 @@ static void check_stmt(SemanticContext *ctx, Astnode *node)
     }
 }
 
-static void check_function_ast(SemanticContext *ctx, AstEntry *entry)
+static void check_function_ast(SemanticContext *ctx, AstEntry *entry, SymbolTable *fn_table)
 {
     if (!entry || !entry->root)
         return;
 
-    ctx->current_table = find_symbol_table(ctx->all_tables, entry->func_name);
+    ctx->current_table = fn_table ? fn_table : find_symbol_table(ctx->all_tables, entry->func_name);
     check_redeclarations(ctx, ctx->current_table);
 
     if (entry->root->num_children > 0)
@@ -422,9 +445,29 @@ int semantic_analyze(AstGlobalMap *ast_map, SymbolTableList *tables, FILE *error
     if (!ast_map || !tables)
         return 0;
 
+    for (int i = 0; i < tables->count; i++)
+    {
+        for (int j = 0; j < i; j++)
+        {
+            if (strcmp(tables->tables[i]->scope_name, tables->tables[j]->scope_name) == 0)
+            {
+                ctx.current_table = tables->tables[i];
+                report_semantic_error(&ctx, tables->tables[i]->decl_line,
+                                      "funcao '%s' redeclarada",
+                                      tables->tables[i]->scope_name);
+                break;
+            }
+        }
+    }
+
     for (int i = 0; i < ast_map->count; i++)
     {
-        check_function_ast(&ctx, &ast_map->items[i]);
+        SymbolTable *fn_table = NULL;
+        if (i < tables->count && strcmp(tables->tables[i]->scope_name, ast_map->items[i].func_name) == 0)
+        {
+            fn_table = tables->tables[i];
+        }
+        check_function_ast(&ctx, &ast_map->items[i], fn_table);
     }
 
     return ctx.error_count;

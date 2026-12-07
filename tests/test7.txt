@@ -1,0 +1,21 @@
+fn dobro(n: int, n: int) -> int {
+    let n: int;
+    let aux: int;
+    let aux: float;
+    return n * 2;
+}
+
+fn dobro(k: int) -> int {
+    return k;
+}
+
+fn main() {
+    z = 1;
+    let z: int;
+
+    let a: int;
+    a = nao_declarada + 1;
+    a = dobro(z);
+    a = dobro;
+    a = funcao_inexistente(z);
+}

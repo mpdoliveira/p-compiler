@@ -7,31 +7,11 @@
 
 typedef struct Lexer
 {
-    char *source;
+    const char *source;
     int length;
     int position;
     int line;
 } Lexer;
-
-typedef struct ReservedWord
-{
-    char *literal;
-    TokenType type;
-} ReservedWord;
-
-static ReservedWord RESERVED_WORDS[11] =
-    {
-        {"fn", FUNCTION},
-        {"if", IF},
-        {"let", LET},
-        {"int", INT},
-        {"main", MAIN},
-        {"char", CHAR},
-        {"else", ELSE},
-        {"float", FLOAT},
-        {"while", WHILE},
-        {"return", RETURN},
-        {"println", PRINTLN}};
 
 // Helper char dealing functions
 static char curr_char(Lexer *lexer)

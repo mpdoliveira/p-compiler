@@ -1,64 +1,74 @@
-=== ASA of function calculadora ===
-FunctionNode [calculadora]
+=== ASA of function sem_retorno ===
+FunctionNode [sem_retorno] : DataTypes::void
   Bloco [Bloco]
+    ReturnNode
+      IdNode [x] : DataTypes::int
+
+=== ASA of function calcula ===
+FunctionNode [calcula] : DataTypes::int
+  Bloco [Bloco]
+    AssignNode (op: =) : DataTypes::char
+      IdNode [c] : DataTypes::char
+      CharconstNode [a] : DataTypes::char
+    AssignNode (op: =)
+      IdNode [r] : DataTypes::int
+      AritOp (op: +)
+        IdNode [a] : DataTypes::int
+        IdNode [b] : DataTypes::float
+    AssignNode (op: =)
+      IdNode [r] : DataTypes::int
+      AritOp (op: +)
+        IdNode [c] : DataTypes::char
+        CharconstNode [b] : DataTypes::char
+    AssignNode (op: =)
+      IdNode [r] : DataTypes::int
+      IdNode [b] : DataTypes::float
     IfNode
       RelOp (op: ==)
-        IdNode [op]
-        CharconstNode [+]
+        IdNode [a] : DataTypes::int
+        IdNode [b] : DataTypes::float
       Bloco [Bloco]
-        ReturnNode
-          AritOp (op: +)
-            IdNode [x]
-            IdNode [y]
-      IfNode
-        RelOp (op: ==)
-          IdNode [op]
-          CharconstNode [-]
-        Bloco [Bloco]
-          ReturnNode
-            AritOp (op: -)
-              IdNode [x]
-              IdNode [y]
-        IfNode
-          RelOp (op: ==)
-            IdNode [op]
-            CharconstNode [*]
-          Bloco [Bloco]
-            ReturnNode
-              AritOp (op: *)
-                IdNode [x]
-                IdNode [y]
-          IfNode
-            RelOp (op: ==)
-              IdNode [op]
-              CharconstNode [/]
-            Bloco [Bloco]
-              IfNode
-                RelOp (op: ==)
-                  IdNode [y]
-                  FloatconstNode [0.0]
-                Bloco [Bloco]
-                  ReturnNode
-                    FloatconstNode [0.0]
-              ReturnNode
-                AritOp (op: /)
-                  IdNode [x]
-                  IdNode [y]
+        AssignNode (op: =) : DataTypes::int
+          IdNode [r] : DataTypes::int
+          IntconstNode [1] : DataTypes::int
+    IfNode
+      IdNode [b] : DataTypes::float
+      Bloco [Bloco]
+        AssignNode (op: =) : DataTypes::int
+          IdNode [r] : DataTypes::int
+          IntconstNode [2] : DataTypes::int
+    WhileNode
+      IdNode [c] : DataTypes::char
+      Bloco [Bloco]
+        AssignNode (op: =) : DataTypes::int
+          IdNode [r] : DataTypes::int
+          IntconstNode [3] : DataTypes::int
     ReturnNode
-      FloatconstNode [0.0]
+      IdNode [b] : DataTypes::float
 
 === ASA of function main ===
-FunctionNode [main]
+FunctionNode [main] : DataTypes::void
   Bloco [Bloco]
+    AssignNode (op: =) : DataTypes::int
+      IdNode [x] : DataTypes::int
+      IntconstNode [10] : DataTypes::int
+    AssignNode (op: =) : DataTypes::float
+      IdNode [y] : DataTypes::float
+      FloatconstNode [2.5] : DataTypes::float
+    AssignNode (op: =) : DataTypes::int
+      IdNode [x] : DataTypes::int
+      CallNode [calcula] : DataTypes::int
+        IdNode [x] : DataTypes::int
+    AssignNode (op: =) : DataTypes::int
+      IdNode [x] : DataTypes::int
+      CallNode [calcula] : DataTypes::int
+        IdNode [y] : DataTypes::float
+        IdNode [x] : DataTypes::int
     AssignNode (op: =)
-      IdNode [a]
-      FloatconstNode [1.8]
-    AssignNode (op: =)
-      IdNode [b]
-      FloatconstNode [7.2]
-    PrintNode [%f]
-      CallNode [calculadora]
-        CharconstNode [*]
-        IdNode [a]
-        IdNode [b]
+      IdNode [x] : DataTypes::int
+      CallNode [sem_retorno] : DataTypes::void
+        IdNode [x] : DataTypes::int
+    PrintNode [{}]
+      CallNode [sem_retorno] : DataTypes::void
+        IdNode [x] : DataTypes::int
 
